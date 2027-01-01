@@ -1,91 +1,72 @@
 # GeoVision
-GeoVision: AI-Driven Disaster Mapping and Damage Assessment
-# GeoVision: AI-Driven Disaster Mapping and Damage Assessment
 
-GeoVision is an AI-powered framework designed for disaster mapping and damage analysis. Using high-resolution satellite imagery and cutting-edge deep learning models, the project provides accurate and timely insights for disaster management. Initially focused on flood mapping, GeoVision leverages advanced segmentation techniques to identify and quantify flood-affected areas efficiently.
+Maps flood water in Sentinel-1 radar images and measures the flooded area.
 
-## Features
-- Automated disaster mapping using Sentinel-1 satellite imagery.
-- Advanced segmentation models: U-Net with MobileNet backbone and DeepLabv3+ with ResNet backbone.
-- Comparative analysis of pre- and post-disaster imagery for accurate damage assessment.
-- Supports customization for other disaster scenarios (e.g., wildfires, earthquakes).
-
-## Installation
-
-### Prerequisites
-Ensure you have Python 3.8+ installed. The project also requires a GPU-enabled environment for training models.
-
-### Setup Instructions
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/GeoVision.git
-   cd GeoVision
-   ```
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## Usage
-
-### Data Preparation
-1. Place raw satellite images in the `data/raw/` folder.
-2. Run the preprocessing script to prepare data for training:
-   ```bash
-   python scripts/data_preprocessing.py
-   ```
-
-### Model Training
-Train the models using the prepared dataset:
-   ```bash
-   python scripts/model_training.py
-   ```
-
-### Model Evaluation
-Evaluate the trained models on test data:
-   ```bash
-   python scripts/model_evaluation.py
-   ```
-
-### Prediction
-Use the trained models for predictions:
-   ```bash
-   python scripts/predict.py --input_path=data/raw/new_image.tif --output_path=results/predicted_mask.png
-   ```
-
-## Data Description
-- **Input Data**: Sentinel-1 GRD imagery, pre- and post-disaster.
-- **Processed Data**: Patches of 256x256 pixels for training and validation.
-
-## Model Architectures
-### 1. DeepLabv3+
-- Backbone: ResNet
-- Key Features: Atrous convolutions and ASPP for multi-scale context.
-
-### 2. U-Net
-- Backbone: MobileNet
-- Key Features: Encoder-decoder architecture with skip connections for precise localization.
+Clouds usually cover a flood, so normal satellite photos often show nothing. Radar sees through cloud, and calm water looks dark in it. GeoVision learns to mark that water from hand-labelled examples.
 
 ## Results
-| Metric          | U-Net     | DeepLabv3+ |
-|-----------------|-----------|------------|
-| Loss            | 0.2006    | 0.1453     |
-| Dice Coefficient| 0.5353    | 0.6599     |
-| Jaccard Index   | 0.3700    | 0.4968     |
 
-DeepLabv3+ outperformed U-Net in accuracy and boundary precision.
+Not trained yet. Scores will be added here from `results/metrics.json` after the Kaggle run.
 
-## Future Enhancements
-- Integration with Sentinel-2 multispectral data.
-- Real-time disaster analysis using cloud platforms.
-- Extending support to other disaster scenarios.
+## How it works
 
-## Contribution
-Contributions are welcome! Please fork the repository and create a pull request for any feature or improvement.
+1. **Data.** [Sen1Floods11](https://github.com/cloudtostreet/Sen1Floods11): 446 radar chips (512×512, VV and VH bands) from 11 flood events, each with a hand-drawn water mask.
+2. **Models.** U-Net with a MobileNetV2 encoder (small and fast) and DeepLabV3+ with a ResNet-34 encoder (larger). Both start from ImageNet weights.
+3. **Loss.** Binary cross-entropy plus Dice, skipping pixels with no label.
+4. **Baselines.** Otsu thresholding per image, and one fixed VH cut-off chosen on the training set. A network is only worth using if it beats these.
+5. **Flood or river?** The labels mark all water. Permanent rivers and lakes are removed afterwards with the JRC permanent-water map.
+6. **Large images.** Overlapping tiles are predicted and blended. The output GeoTIFF keeps its map position.
+
+### How the scores are kept honest
+
+- The best epoch and the water cut-off are chosen on validation chips, never on test chips.
+- Bolivia is a whole flood event left out of training. It shows how the model does in a new place.
+- IoU is computed over all pixels together, because averaging over chips is unstable when a chip has almost no water.
+- Recall is reported separately for flood water and permanent water.
+
+## Run it
+
+Train on a free Kaggle GPU with [`notebooks/kaggle_train.ipynb`](notebooks/kaggle_train.ipynb), or locally:
+
+```bash
+pip install -r requirements-train.txt
+python -m geovision.download --out data
+python -m geovision.train --model unet
+python -m geovision.train --model deeplabv3plus
+python -m geovision.evaluate
+python -m geovision.export
+```
+
+Map a new scene (two bands, VV then VH, in dB):
+
+```bash
+pip install -r requirements.txt
+python -m geovision.predict scene.tif flood.tif --permanent jrc.tif
+```
+
+Start the demo app:
+
+```bash
+streamlit run app.py
+```
+
+Run the tests, which use a small fake dataset and need no download:
+
+```bash
+pytest
+```
+
+## Limits
+
+- Wind makes water rough and bright, so it can be missed. Smooth sand, tarmac and radar shadow are dark and can look like water.
+- Flooding under trees or between buildings is mostly not visible to this method.
+- It uses one image, so it cannot tell a flood from a seasonal lake that is missing from the permanent-water map.
+- It maps water, not damage to buildings or roads.
+
+## Data credit
+
+Bonafilia, D., Tellman, B., Anderson, T., Issenberg, E. (2020). *Sen1Floods11: a georeferenced dataset to train and test deep learning flood algorithms for Sentinel-1.* CVPR Workshops.
 
 ## License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Acknowledgements
-- Sentinel-1 data from [Copernicus Open Access Hub](https://scihub.copernicus.eu/).
-- DeepLabv3+ and U-Net models implemented using [Keras](https://keras.io/).
+MIT, see [LICENSE](LICENSE).
