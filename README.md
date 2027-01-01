@@ -6,7 +6,20 @@ Clouds usually cover a flood, so normal satellite photos often show nothing. Rad
 
 ## Results
 
-Not trained yet. Scores will be added here from `results/metrics.json` after the Kaggle run.
+IoU measures overlap between the predicted and hand-drawn water: 1 is perfect, 0 is no overlap. Scores are from one training run of 60 epochs on a Kaggle T4 GPU. Full numbers are in [`results/metrics.json`](results/metrics.json).
+
+| Method | Size | Test IoU | Test precision | Test recall | Bolivia IoU (unseen flood) |
+|---|---|---|---|---|---|
+| Otsu, per image | none | 0.228 | 0.249 | 0.734 | 0.399 |
+| Fixed VH cut-off (-23.5 dB) | none | 0.534 | 0.742 | 0.656 | 0.543 |
+| **U-Net, MobileNetV2** | 6.6M | **0.675** | 0.851 | 0.765 | **0.696** |
+| DeepLabV3+, ResNet-34 | 22.4M | 0.663 | 0.821 | 0.774 | 0.693 |
+
+- **The networks help.** U-Net beats the best simple baseline by 0.14 IoU on test and 0.15 on the unseen flood.
+- **The bigger model does not.** The two networks are too close to call from one run, and U-Net has about a third of the parameters.
+- **It holds up in a new place.** The Bolivia score is as good as the test score, though Bolivia has only 15 images.
+- **Flood water is harder than rivers.** U-Net finds 99.5% of permanent water but 64% of flood water in the test images.
+- **It is weak in some regions.** U-Net scores 0.88 in Nigeria but only 0.26 in Pakistan.
 
 ## How it works
 

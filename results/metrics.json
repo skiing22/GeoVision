@@ -1,0 +1,149 @@
+{
+  "chips": {
+    "train": 252,
+    "valid": 89,
+    "test": 90,
+    "bolivia": 15
+  },
+  "methods": {
+    "otsu_per_chip": {
+      "test": {
+        "iou": 0.2284,
+        "dice": 0.3719,
+        "precision": 0.249,
+        "recall": 0.7342,
+        "flood_recall": 0.7149,
+        "permanent_recall": 0.7688,
+        "per_event_iou": {
+          "Ghana": 0.1081,
+          "India": 0.3818,
+          "Mekong": 0.3067,
+          "Nigeria": 0.2959,
+          "Pakistan": 0.2057,
+          "Paraguay": 0.1721,
+          "Somalia": 0.1585,
+          "Spain": 0.4102,
+          "Sri-Lanka": 0.2256,
+          "USA": 0.0762
+        }
+      },
+      "bolivia": {
+        "iou": 0.3993,
+        "dice": 0.5707,
+        "precision": 0.425,
+        "recall": 0.8682,
+        "flood_recall": 0.8619,
+        "permanent_recall": 0.9563,
+        "per_event_iou": {
+          "Bolivia": 0.3993
+        }
+      }
+    },
+    "global_vh_threshold": {
+      "threshold_db": -23.5,
+      "test": {
+        "iou": 0.5343,
+        "dice": 0.6965,
+        "precision": 0.7417,
+        "recall": 0.6564,
+        "flood_recall": 0.5218,
+        "permanent_recall": 0.8983,
+        "per_event_iou": {
+          "Ghana": 0.4555,
+          "India": 0.5982,
+          "Mekong": 0.7265,
+          "Nigeria": 0.715,
+          "Pakistan": 0.1513,
+          "Paraguay": 0.4649,
+          "Somalia": 0.2585,
+          "Spain": 0.6407,
+          "Sri-Lanka": 0.7243,
+          "USA": 0.3732
+        }
+      },
+      "bolivia": {
+        "iou": 0.5432,
+        "dice": 0.704,
+        "precision": 0.8681,
+        "recall": 0.5921,
+        "flood_recall": 0.5869,
+        "permanent_recall": 0.6649,
+        "per_event_iou": {
+          "Bolivia": 0.5432
+        }
+      }
+    },
+    "unet": {
+      "threshold": 0.25,
+      "parameters_millions": 6.63,
+      "valid_iou": 0.698,
+      "test": {
+        "iou": 0.6748,
+        "dice": 0.8059,
+        "precision": 0.8509,
+        "recall": 0.7653,
+        "flood_recall": 0.6374,
+        "permanent_recall": 0.9951,
+        "per_event_iou": {
+          "Ghana": 0.5405,
+          "India": 0.66,
+          "Mekong": 0.8482,
+          "Nigeria": 0.8825,
+          "Pakistan": 0.2646,
+          "Paraguay": 0.6607,
+          "Somalia": 0.5295,
+          "Spain": 0.7054,
+          "Sri-Lanka": 0.8583,
+          "USA": 0.5759
+        }
+      },
+      "bolivia": {
+        "iou": 0.6959,
+        "dice": 0.8207,
+        "precision": 0.85,
+        "recall": 0.7934,
+        "flood_recall": 0.7801,
+        "permanent_recall": 0.9808,
+        "per_event_iou": {
+          "Bolivia": 0.6959
+        }
+      }
+    },
+    "deeplabv3plus": {
+      "threshold": 0.55,
+      "parameters_millions": 22.43,
+      "valid_iou": 0.6983,
+      "test": {
+        "iou": 0.6627,
+        "dice": 0.7971,
+        "precision": 0.8214,
+        "recall": 0.7743,
+        "flood_recall": 0.6518,
+        "permanent_recall": 0.9942,
+        "per_event_iou": {
+          "Ghana": 0.5898,
+          "India": 0.6467,
+          "Mekong": 0.8196,
+          "Nigeria": 0.8813,
+          "Pakistan": 0.206,
+          "Paraguay": 0.6546,
+          "Somalia": 0.4808,
+          "Spain": 0.7313,
+          "Sri-Lanka": 0.7981,
+          "USA": 0.5606
+        }
+      },
+      "bolivia": {
+        "iou": 0.6927,
+        "dice": 0.8185,
+        "precision": 0.7997,
+        "recall": 0.8382,
+        "flood_recall": 0.8284,
+        "permanent_recall": 0.9765,
+        "per_event_iou": {
+          "Bolivia": 0.6927
+        }
+      }
+    }
+  }
+}
