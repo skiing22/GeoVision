@@ -1,0 +1,6 @@
+-r requirements.txt
+matplotlib
+onnx
+pytest
+segmentation-models-pytorch
+torch
