@@ -2,6 +2,8 @@
 
 Maps flood water in Sentinel-1 radar images and measures the flooded area.
 
+**[Try the live demo](https://geovision-mapping.streamlit.app/)** (if it has gone to sleep, wake it and give it a minute)
+
 Clouds usually cover a flood, so normal satellite photos often show nothing. Radar sees through cloud, and calm water looks dark in it. GeoVision learns to mark that water from hand-labelled examples.
 
 ## Results
