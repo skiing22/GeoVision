@@ -113,7 +113,9 @@ def test_prediction_works_without_pytorch():
 def test_demo_app_runs():
     app = AppTest.from_file(str(Path(__file__).parents[1] / "app.py"), default_timeout=120).run()
     assert not app.exception and not app.error
-    assert [m.label for m in app.metric] == ["Flood water", "Permanent water"]
+    assert [m.label for m in app.metric][:2] == ["Flood water", "Permanent water"]
+    app.sidebar.radio[0].set_value("Upload GeoTIFF").run()
+    assert not app.exception and len(app.tabs) == 3
 
 
 def test_whole_pipeline(root, tmp_path):

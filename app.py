@@ -6,16 +6,18 @@ import numpy as np
 import rasterio
 import streamlit as st
 
+import explain
 from geovision.predict import (FLOOD, NO_DATA, PERMANENT, Predictor, area_km2, classify, predict_probability,
                                read_permanent, read_scene)
+from geovision.radar import normalise
 
 DEMO = Path(__file__).parent / "demo"
 SAMPLES = DEMO / "samples"
 MAX_PIXELS = 2048 * 2048  # keeps memory low on free hosting
+RED, BLUE = (0.90, 0.25, 0.20), (0.15, 0.45, 0.80)
 
 st.set_page_config(page_title="GeoVision flood mapping", layout="wide")
-st.title("GeoVision")
-st.write("Maps flood water in Sentinel-1 radar images. Radar sees through cloud, and calm water looks dark in it.")
+explain.intro()
 
 if not (DEMO / "model.onnx").exists():
     st.error("No trained model found in demo/. Run the Kaggle notebook first (see the README).")
@@ -28,22 +30,6 @@ def load_predictor():
 
 
 predictor = load_predictor()
-names = sorted(p.name.replace("_S1Hand.tif", "") for p in SAMPLES.glob("*_S1Hand.tif"))
-source = st.sidebar.radio("Image", ["Sample flood", "Upload GeoTIFF"])
-label_path = None
-if source == "Sample flood":
-    chip = st.sidebar.selectbox("Flood event", names, index=next((i for i, n in enumerate(names) if n.startswith("India")), 0),
-                                format_func=lambda n: n.replace("_", " "))
-    scene, permanent_file = SAMPLES / f"{chip}_S1Hand.tif", SAMPLES / f"{chip}_JRCWaterHand.tif"
-    label_path = SAMPLES / f"{chip}_LabelHand.tif"
-else:
-    scene = st.sidebar.file_uploader("Two bands, VV then VH, in dB", type=["tif", "tiff"])
-    permanent_file = st.sidebar.file_uploader("Permanent water mask (optional, 1 = water)", type=["tif", "tiff"])
-    if scene is None:
-        st.info("Upload a Sentinel-1 GeoTIFF in the sidebar to start.")
-        st.stop()
-threshold = st.sidebar.slider("Water cut-off", 0.05, 0.95, float(predictor.threshold), 0.05,
-                              help="Lower finds more water but gives more false alarms.")
 
 
 @st.cache_data(show_spinner="Mapping water...", max_entries=8)
@@ -55,38 +41,101 @@ def run(data):
     return db, valid, transform, crs, predict_probability(db, predictor.tile)
 
 
-try:
+def choose_image():
+    """Sidebar controls. Returns the scene, permanent-water mask, hand label (samples only) and cut-off."""
+    names = sorted(p.name.replace("_S1Hand.tif", "") for p in SAMPLES.glob("*_S1Hand.tif"))
+    label = None
+    if st.sidebar.radio("Image", ["Sample flood", "Upload GeoTIFF"]) == "Sample flood":
+        india = next((i for i, n in enumerate(names) if n.startswith("India")), 0)
+        chip = st.sidebar.selectbox("Flood event", names, index=india, format_func=lambda n: n.replace("_", " "))
+        scene, permanent, label = (SAMPLES / f"{chip}_{layer}.tif" for layer in ("S1Hand", "JRCWaterHand", "LabelHand"))
+    else:
+        scene = st.sidebar.file_uploader("Two bands, VV then VH, in dB", type=["tif", "tiff"])
+        permanent = st.sidebar.file_uploader("Permanent water mask (optional, 1 = water)", type=["tif", "tiff"])
+    threshold = st.sidebar.slider("Water cut-off", 0.05, 0.95, float(predictor.threshold), 0.05,
+                                  help="Lower finds more water but gives more false alarms.")
+    return scene, permanent, label, threshold
+
+
+def analyse(scene, permanent_file, threshold):
+    """Run every step and keep the result of each one, so the app can show them."""
     data = scene.read_bytes() if isinstance(scene, Path) else scene.getvalue()
     db, valid, transform, crs, probability = run(data)
     permanent = read_permanent(permanent_file, valid.shape, transform, crs) if permanent_file else None
-except (ValueError, rasterio.errors.RasterioError) as error:
-    st.error(str(error))
-    st.stop()
+    classes = classify(probability, threshold, valid, permanent)
+    vv, vh = (normalise(db) + 1) / 2
+    overlay = np.repeat(vh[..., None], 3, axis=2)
+    overlay[classes == FLOOD], overlay[classes == PERMANENT] = RED, BLUE
+    area = {c: f"{area_km2(classes, c, transform, crs):.2f} km²" if crs else "unknown" for c in (FLOOD, PERMANENT)}
+    return {"vv": vv, "vh": vh, "probability": np.where(valid, probability, 0), "classes": classes, "overlay": overlay,
+            "area": area, "has_permanent": permanent is not None, "transform": transform, "crs": crs}
 
-classes = classify(probability, threshold, valid, permanent)
-radar = np.clip((np.nan_to_num(db[1], nan=-32) + 32) / 27, 0, 1)
-overlay = np.repeat(radar[..., None], 3, axis=2)
-overlay[classes == FLOOD] = (0.90, 0.25, 0.20)
-overlay[classes == PERMANENT] = (0.15, 0.45, 0.80)
 
-if crs is not None:
+def to_geotiff(r):
+    buffer = io.BytesIO()
+    height, width = r["classes"].shape
+    with rasterio.open(buffer, "w", driver="GTiff", height=height, width=width, count=1, dtype="uint8", nodata=NO_DATA,
+                       transform=r["transform"], crs=r["crs"]) as f:
+        f.write(r["classes"], 1)
+    return buffer.getvalue()
+
+
+def show_map(r, label_path):
     first, second = st.columns(2)
-    first.metric("Flood water" if permanent is not None else "All water", f"{area_km2(classes, FLOOD, transform, crs):.2f} km²")
-    if permanent is not None:
-        second.metric("Permanent water", f"{area_km2(classes, PERMANENT, transform, crs):.2f} km²")
+    first.metric("Flood water" if r["has_permanent"] else "All water", r["area"][FLOOD])
+    if r["has_permanent"]:
+        second.metric("Permanent water", r["area"][PERMANENT])
+    columns = st.columns(3 if label_path else 2)
+    columns[0].image(r["vh"], caption="Radar image (VH)", width="stretch")
+    columns[1].image(r["overlay"], caption="Red: flood water. Blue: permanent water.", width="stretch")
+    if label_path:
+        with rasterio.open(label_path) as f:
+            label = f.read(1)
+        truth = np.where(label < 0, 0.5, label == 1).astype(float)
+        columns[2].image(truth, caption="Hand label. White: water. Grey: not labelled.", width="stretch")
+    st.download_button("Download map as GeoTIFF", to_geotiff(r), "flood_map.tif", "image/tiff")
 
-columns = st.columns(3 if label_path else 2)
-columns[0].image(radar, caption="Radar image (VH)", width="stretch")
-columns[1].image(overlay, caption="Red: flood water. Blue: permanent water.", width="stretch")
-if label_path:
-    with rasterio.open(label_path) as f:
-        label = f.read(1)
-    truth = np.repeat(np.where(label < 0, 0.5, label == 1)[..., None], 3, axis=2).astype(float)
-    columns[2].image(truth, caption="Hand label. White: water. Grey: not labelled.", width="stretch")
 
-buffer = io.BytesIO()
-with rasterio.open(buffer, "w", driver="GTiff", height=classes.shape[0], width=classes.shape[1], count=1, dtype="uint8",
-                   nodata=NO_DATA, transform=transform, crs=crs) as f:
-    f.write(classes, 1)
-st.download_button("Download map as GeoTIFF", buffer.getvalue(), "flood_map.tif", "image/tiff")
-st.caption(f"Model: {predictor.name}. A research demo, not for emergency decisions.")
+def show_steps(r, threshold):
+    st.subheader("Step by step on the image you chose")
+    water = np.isin(r["classes"], (FLOOD, PERMANENT)).astype(float)
+    steps = [
+        (r["vv"], "1. Radar, VV band", "The satellite sends and receives the signal upright. Good at showing open water, but wind affects it more."),
+        (r["vh"], "2. Radar, VH band", "The signal comes back turned on its side. Water is very dark here. Both bands go into the model, scaled the same way for every image."),
+        (r["probability"], "3. U-Net output", "The chance that each pixel is water. Black is 0, white is 1, and grey means the model is unsure."),
+        (water, "4. After the cut-off", f"Every pixel above {threshold:.2f} becomes water. Move the slider in the sidebar to see this change."),
+        (r["overlay"], "5. Rivers removed" if r["has_permanent"] else "5. Water map", "Water on the permanent-water map turns blue. What is left, in red, is the flood."
+         if r["has_permanent"] else "No permanent-water map was given, so rivers and lakes are still counted."),
+        (None, "6. Area", "Count the red pixels and multiply by the ground size of one pixel."),
+    ]
+    for start in (0, 3):
+        for column, (image, title, text) in zip(st.columns(3, gap="large"), steps[start:start + 3]):
+            column.markdown(f"**{title}**")
+            if image is not None:
+                column.image(image, width="stretch")
+            else:
+                column.metric("Flood water" if r["has_permanent"] else "All water", r["area"][FLOOD])
+            column.write(text)
+
+
+scene, permanent_file, label_path, threshold = choose_image()
+result = None
+map_tab, how_tab, method_tab = st.tabs(["Flood map", "How it works", "Method and results"])
+with map_tab:
+    if scene is None:
+        st.info("Upload a Sentinel-1 GeoTIFF in the sidebar to start.")
+    else:
+        try:
+            result = analyse(scene, permanent_file, threshold)
+            show_map(result, label_path)
+        except (ValueError, rasterio.errors.RasterioError) as error:
+            st.error(str(error))
+with how_tab:
+    explain.workflow()
+    if result:
+        show_steps(result, threshold)
+    explain.unet()
+with method_tab:
+    explain.method()
+    explain.results()
+st.caption("A research demo, not for emergency decisions. [Code on GitHub](https://github.com/skiing22/GeoVision)")
