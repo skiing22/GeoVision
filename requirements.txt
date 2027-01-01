@@ -1,4 +1,4 @@
-numpy
-onnxruntime
-rasterio
-streamlit
+numpy==2.6.0
+onnxruntime==1.32.0
+rasterio==1.5.2
+streamlit==1.69.0

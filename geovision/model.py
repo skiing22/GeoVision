@@ -3,7 +3,7 @@ import segmentation_models_pytorch as smp
 import torch
 import torch.nn.functional as F
 
-from .data import IGNORE
+from .radar import IGNORE
 
 MODELS = {
     "unet": (smp.Unet, "mobilenet_v2"),

@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -8,12 +9,14 @@ import rasterio
 import torch
 from rasterio.crs import CRS
 from rasterio.transform import from_origin
+from streamlit.testing.v1 import AppTest
 
-from geovision.data import IGNORE, FloodDataset, augment, load_chip, normalise, read_split
+from geovision.data import FloodDataset, augment, load_chip, read_split
 from geovision.export import pick_model
 from geovision.metrics import Scores, otsu_threshold
 from geovision.model import flood_loss
 from geovision.predict import FLOOD, NO_DATA, PERMANENT, area_km2, classify, predict_probability, read_scene
+from geovision.radar import IGNORE, normalise
 
 
 def test_labels_are_masks_not_the_image(root):
@@ -100,6 +103,17 @@ def test_small_model_wins_a_tie():
     small, large = {"valid_iou": 0.698, "parameters_millions": 6.6}, {"valid_iou": 0.6983, "parameters_millions": 22.4}
     assert pick_model({"baseline": {}, "small": small, "large": large}) == "small"
     assert pick_model({"small": small, "large": {**large, "valid_iou": 0.75}}) == "large"
+
+
+def test_prediction_works_without_pytorch():
+    code = "import sys; sys.modules['torch'] = None; import geovision.predict"
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_demo_app_runs():
+    app = AppTest.from_file(str(Path(__file__).parents[1] / "app.py"), default_timeout=120).run()
+    assert not app.exception and not app.error
+    assert [m.label for m in app.metric] == ["Flood water", "Permanent water"]
 
 
 def test_whole_pipeline(root, tmp_path):

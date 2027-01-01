@@ -1,7 +1,7 @@
 """Pixel metrics for the water class, ignoring unlabelled pixels."""
 import numpy as np
 
-from .data import IGNORE
+from .radar import IGNORE
 
 
 class Scores:

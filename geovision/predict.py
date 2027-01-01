@@ -14,7 +14,7 @@ import onnxruntime
 import rasterio
 from rasterio.warp import Resampling, reproject
 
-from .data import normalise
+from .radar import normalise
 
 TILE, STEP = 512, 384  # tiles overlap by 128 pixels
 LAND, FLOOD, PERMANENT, NO_DATA = 0, 1, 2, 255
