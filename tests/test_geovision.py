@@ -10,6 +10,7 @@ from rasterio.crs import CRS
 from rasterio.transform import from_origin
 
 from geovision.data import IGNORE, FloodDataset, augment, load_chip, normalise, read_split
+from geovision.export import pick_model
 from geovision.metrics import Scores, otsu_threshold
 from geovision.model import flood_loss
 from geovision.predict import FLOOD, NO_DATA, PERMANENT, area_km2, classify, predict_probability, read_scene
@@ -93,6 +94,12 @@ def test_rejects_values_that_are_not_db(tmp_path):
         f.write(np.full((2, 8, 8), 0.1, np.float32))
     with pytest.raises(ValueError, match="dB"):
         read_scene(path)
+
+
+def test_small_model_wins_a_tie():
+    small, large = {"valid_iou": 0.698, "parameters_millions": 6.6}, {"valid_iou": 0.6983, "parameters_millions": 22.4}
+    assert pick_model({"baseline": {}, "small": small, "large": large}) == "small"
+    assert pick_model({"small": small, "large": {**large, "valid_iou": 0.75}}) == "large"
 
 
 def test_whole_pipeline(root, tmp_path):

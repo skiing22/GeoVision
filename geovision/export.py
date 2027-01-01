@@ -1,4 +1,7 @@
-"""Export the best model (by validation IoU) to ONNX and save demo samples.
+"""Export one model to ONNX and save demo samples.
+
+Picks the smallest model whose validation IoU is within 0.01 of the best.
+A gap that small is less than the change from one epoch to the next.
 
 Usage: python -m geovision.export --data data --runs runs --results results --out demo
 """
@@ -31,6 +34,13 @@ def export_onnx(model, path):
     return difference
 
 
+def pick_model(methods, tolerance=0.01):
+    models = {name: m for name, m in methods.items() if "valid_iou" in m}
+    top = max(m["valid_iou"] for m in models.values())
+    close = [name for name, m in models.items() if top - m["valid_iou"] <= tolerance]
+    return min(close, key=lambda name: models[name]["parameters_millions"])
+
+
 def pick_samples(root, count=6):
     """First clearly flooded chip from each test event, chosen without looking at predictions."""
     picked = {}
@@ -54,7 +64,7 @@ def main():
     args = parser.parse_args()
 
     methods = json.loads((Path(args.results) / "metrics.json").read_text())["methods"]
-    best = max((m for m in methods if "valid_iou" in methods[m]), key=lambda m: methods[m]["valid_iou"])
+    best = pick_model(methods)
     out = Path(args.out)
     (out / "samples").mkdir(parents=True, exist_ok=True)
     difference = export_onnx(load_model(Path(args.runs) / best / "best.pt"), out / "model.onnx")
