@@ -19,7 +19,13 @@ IoU measures overlap between the predicted and hand-drawn water: 1 is perfect, 0
 - **The bigger model does not.** The two networks are too close to call from one run, and U-Net has about a third of the parameters.
 - **It holds up in a new place.** The Bolivia score is as good as the test score, though Bolivia has only 15 images.
 - **Flood water is harder than rivers.** U-Net finds 99.5% of permanent water but 64% of flood water in the test images.
-- **It is weak in some regions.** U-Net scores 0.88 in Nigeria but only 0.26 in Pakistan.
+- **It is weak in some regions.** U-Net scores 0.88 in Nigeria but only 0.26 in Pakistan. In the Pakistan example below, much of the labelled water does not look dark in the radar image, so there is little for the model to see.
+
+![Flood maps for six events: radar image, hand label, and U-Net result](results/examples.png)
+
+The examples are the first clearly flooded image from six events, chosen without looking at the model's output.
+
+The demo uses U-Net, because it is the smaller of two models with about the same validation score.
 
 ## How it works
 

@@ -11,7 +11,7 @@ from geovision.predict import (FLOOD, NO_DATA, PERMANENT, Predictor, area_km2, c
 
 DEMO = Path(__file__).parent / "demo"
 SAMPLES = DEMO / "samples"
-MAX_PIXELS = 4096 * 4096
+MAX_PIXELS = 2048 * 2048  # keeps memory low on free hosting
 
 st.set_page_config(page_title="GeoVision flood mapping", layout="wide")
 st.title("GeoVision")
@@ -32,7 +32,8 @@ names = sorted(p.name.replace("_S1Hand.tif", "") for p in SAMPLES.glob("*_S1Hand
 source = st.sidebar.radio("Image", ["Sample flood", "Upload GeoTIFF"])
 label_path = None
 if source == "Sample flood":
-    chip = st.sidebar.selectbox("Flood event", names, format_func=lambda n: n.replace("_", " "))
+    chip = st.sidebar.selectbox("Flood event", names, index=next((i for i, n in enumerate(names) if n.startswith("India")), 0),
+                                format_func=lambda n: n.replace("_", " "))
     scene, permanent_file = SAMPLES / f"{chip}_S1Hand.tif", SAMPLES / f"{chip}_JRCWaterHand.tif"
     label_path = SAMPLES / f"{chip}_LabelHand.tif"
 else:

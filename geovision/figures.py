@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import rasterio
 
-from .data import IGNORE
+from .radar import IGNORE
 from .predict import Predictor, predict_probability, read_scene
 
 AGREE, FALSE_ALARM, MISSED = (0.13, 0.44, 0.71), (0.90, 0.45, 0.10), (0.80, 0.10, 0.35)
@@ -55,12 +55,14 @@ def main():
         for colour, where in ((AGREE, water & (mask == 1)), (FALSE_ALARM, water & (mask == 0)), (MISSED, ~water & (mask == 1))):
             compare[where] = colour
         row[0].imshow(grey(db), cmap="gray", vmin=0, vmax=1)
-        row[1].imshow(np.ma.masked_equal(mask, IGNORE), cmap="Blues", vmin=0, vmax=1, interpolation="nearest")
+        truth = np.full((*mask.shape, 3), 1.0)
+        truth[mask == 1], truth[mask == IGNORE] = (0.03, 0.19, 0.42), (0.75, 0.75, 0.75)
+        row[1].imshow(truth, interpolation="nearest")
         row[2].imshow(compare, interpolation="nearest")
         row[0].set_ylabel(scene.name.split("_")[0])
         for axis in row:
             axis.set(xticks=[], yticks=[])
-    for axis, title in zip(axes[0], ("Radar (VH)", "Hand label (blue = water)", "Blue correct, orange false alarm, red missed")):
+    for axis, title in zip(axes[0], ("Radar (VH)", "Hand label (grey = not labelled)", "Blue correct, orange false alarm, red missed")):
         axis.set_title(title, fontsize=8)
     figure.tight_layout()
     figure.savefig(out / "examples.png", dpi=110)

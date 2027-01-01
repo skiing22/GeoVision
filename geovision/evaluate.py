@@ -12,9 +12,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .data import IGNORE, load_chip, normalise, read_split
+from .data import load_chip, read_split
 from .metrics import Scores, otsu_threshold
 from .model import MODELS, build_model
+from .radar import normalise
 
 THRESHOLDS = np.round(np.arange(0.2, 0.81, 0.05), 2)
 
