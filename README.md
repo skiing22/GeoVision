@@ -2,7 +2,21 @@
 
 Maps flood water in Sentinel-1 radar images and measures the flooded area.
 
-**[Try the live demo](https://geovision-mapping.streamlit.app/)** (if it has gone to sleep, wake it and give it a minute)
+[![Tests](https://github.com/skiing22/GeoVision/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/skiing22/GeoVision/actions/workflows/tests.yml)
+
+[![The GeoVision app: radar image, flood map and hand label for a flood in India](docs/demo.png)](https://geovision-mapping.streamlit.app/)
+
+## Links
+
+| | |
+|---|---|
+| **Live demo** | [geovision-mapping.streamlit.app](https://geovision-mapping.streamlit.app/) (if it is asleep, wake it and give it a minute) |
+| **Results** | [Scores](results/metrics.json) · [Example maps](results/examples.png) · [Training curve](results/training.png) |
+| **Training notebook** | [notebooks/kaggle_train.ipynb](notebooks/kaggle_train.ipynb) |
+| **Main code** | [Model and loss](geovision/model.py) · [Training](geovision/train.py) · [Testing](geovision/evaluate.py) · [Prediction](geovision/predict.py) · [Demo app](app.py) |
+| **Dataset** | [Sen1Floods11](https://github.com/cloudtostreet/Sen1Floods11) · [Paper](https://openaccess.thecvf.com/content_CVPRW_2020/html/w11/Bonafilia_Sen1Floods11_A_Georeferenced_Dataset_to_Train_and_Test_Deep_Learning_CVPRW_2020_paper.html) |
+
+## Why radar
 
 Clouds usually cover a flood, so normal satellite photos often show nothing. Radar sees through cloud, and calm water looks dark in it. GeoVision learns to mark that water from hand-labelled examples.
 
@@ -92,7 +106,7 @@ pytest
 
 ## Data credit
 
-Bonafilia, D., Tellman, B., Anderson, T., Issenberg, E. (2020). *Sen1Floods11: a georeferenced dataset to train and test deep learning flood algorithms for Sentinel-1.* CVPR Workshops.
+Bonafilia, D., Tellman, B., Anderson, T., Issenberg, E. (2020). [*Sen1Floods11: a georeferenced dataset to train and test deep learning flood algorithms for Sentinel-1.*](https://openaccess.thecvf.com/content_CVPRW_2020/html/w11/Bonafilia_Sen1Floods11_A_Georeferenced_Dataset_to_Train_and_Test_Deep_Learning_CVPRW_2020_paper.html) CVPR Workshops.
 
 ## License
 
