@@ -31,6 +31,12 @@ The demo uses U-Net, because it is the smaller of two models with about the same
 
 ## How it works
 
+```mermaid
+flowchart LR
+    A[Radar image<br>VV and VH] --> B[Scale] --> C[512×512 tiles] --> D[U-Net] --> E[Chance of water<br>per pixel] --> F[Cut-off] --> G[Remove rivers<br>and lakes] --> H[Flood map<br>and area in km²]
+    J[Permanent-water map] -.-> G
+```
+
 1. **Data.** [Sen1Floods11](https://github.com/cloudtostreet/Sen1Floods11): 446 radar chips (512×512, VV and VH bands) from 11 flood events, each with a hand-drawn water mask.
 2. **Models.** U-Net with a MobileNetV2 encoder (small and fast) and DeepLabV3+ with a ResNet-34 encoder (larger). Both start from ImageNet weights.
 3. **Loss.** Binary cross-entropy plus Dice, skipping pixels with no label.
